@@ -1,95 +1,105 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="fa" dir="rtl">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>مانیتور وب‌سایت‌های دولتی ایران - سرور خارجی</title>
-    <link href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css" rel="stylesheet">
-    <link rel="stylesheet" href="style.css">
-    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🇮🇷</text></svg>">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>مانیتور دسترسی سایت‌های دولتی ایران</title>
+  <meta name="description" content="وضعیت دسترسی سایت‌های آماری و دولتی ایران از نگاه سروری بیرون از کشور؛ هر ۳۰ دقیقه، با تاریخچهٔ هفت‌روزه.">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#fbfbfa" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#141518" media="(prefers-color-scheme: dark)">
+  <meta property="og:title" content="مانیتور دسترسی سایت‌های دولتی ایران">
+  <meta property="og:description" content="کدام سایت‌های آماری و دولتی ایران از بیرون کشور باز می‌شوند؟">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css">
+  <link rel="stylesheet" href="assets/styles.css">
+  <script type="module" src="assets/app.js"></script>
 </head>
 <body>
-    <div class="container">
-        <!-- Header -->
-        <header class="header">
-            <h1 class="title">مانیتور وب‌سایت‌های دولتی ایران</h1>
-            <p class="subtitle">سامانه بررسی وضعیت دسترسی وب‌سایت‌های آماری کشور</p>
-            <div class="server-info">
-                <span class="server-badge external">🌍 سرور خارجی (GitHub Pages)</span>
-            </div>
-            <div class="connection-status" id="connectionStatus">
-                <span class="status-indicator online" id="statusIndicator">●</span>
-                <span id="statusText">آماده برای بررسی</span>
-            </div>
-        </header>
+  <a class="skip" href="#sites">پرش به فهرست سایت‌ها</a>
 
-        <!-- Statistics -->
-        <div class="stats-container">
-            <div class="stat-box total">
-                <div class="stat-number" id="totalCount">8</div>
-                <div class="stat-label">کل وب‌سایت‌ها</div>
-            </div>
-            <div class="stat-box online">
-                <div class="stat-number" id="onlineCount">-</div>
-                <div class="stat-label">آنلاین</div>
-            </div>
-            <div class="stat-box offline">
-                <div class="stat-number" id="offlineCount">-</div>
-                <div class="stat-label">آفلاین</div>
-            </div>
+  <div class="page">
+    <header class="masthead">
+      <div class="brand">
+        <svg class="brand-mark" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l2-6 4 12 2-6h6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span>مانیتور دسترسی</span>
+      </div>
+      <p class="vantage" title="درخواست‌ها از سرورهای GitHub Actions فرستاده می‌شوند">
+        نقطهٔ بررسی: <strong>سرور GitHub، بیرون از ایران</strong>
+      </p>
+    </header>
+
+    <main>
+      <section class="hero" aria-labelledby="headline">
+        <h1 id="headline" class="headline" aria-live="polite">
+          <span class="skeleton skeleton-line"></span>
+        </h1>
+        <p id="breakdown" class="breakdown"></p>
+
+        <div id="mosaic" class="mosaic" aria-hidden="true"></div>
+
+        <div class="clock" id="clock" hidden>
+          <span id="clockText" class="clock-text"></span>
+          <span class="clock-track"><span id="clockFill" class="clock-fill"></span></span>
         </div>
 
-        <!-- Notice -->
-        <div class="notice">
-            <h3>⚠️ توجه مهم</h3>
-            <p>این صفحه از سرور خارجی (GitHub Pages) اجرا می‌شود و ممکن است برخی وب‌سایت‌های ایرانی از خارج قابل دسترسی نباشند.</p>
-            <p>برای دسترسی کامل از سرور داخلی استفاده کنید.</p>
+        <p id="notice" class="notice" role="status" hidden></p>
+      </section>
+
+      <section class="board" aria-labelledby="board-title">
+        <div class="toolbar">
+          <h2 id="board-title" class="visually-hidden">فهرست سایت‌ها</h2>
+          <div class="filters" role="group" aria-label="صافی وضعیت" id="filters">
+            <button type="button" class="chip" data-filter="all" aria-pressed="true">همه <span class="count" data-count="all"></span></button>
+            <button type="button" class="chip" data-filter="up" aria-pressed="false"><i class="dot up"></i>در دسترس <span class="count" data-count="up"></span></button>
+            <button type="button" class="chip" data-filter="blocked" aria-pressed="false"><i class="dot blocked"></i>مسدود <span class="count" data-count="blocked"></span></button>
+            <button type="button" class="chip" data-filter="down" aria-pressed="false"><i class="dot down"></i>قطع <span class="count" data-count="down"></span></button>
+          </div>
+          <button type="button" class="probe-btn" id="probeBtn">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3" fill="currentColor"/><path d="M5.6 5.6a9 9 0 0 0 0 12.8M18.4 5.6a9 9 0 0 1 0 12.8M8.5 8.5a5 5 0 0 0 0 7M15.5 8.5a5 5 0 0 1 0 7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+            <span id="probeLabel">آزمون از شبکهٔ من</span>
+          </button>
         </div>
 
-        <!-- Loading indicator -->
-        <div class="loading" id="loading">
-            <div class="loading-spinner"></div>
-            <span>در حال بررسی وب‌سایت‌ها...</span>
+        <div class="list-head" aria-hidden="true">
+          <span>سایت</span>
+          <span class="lh-strip"><span>۲۴ ساعت پیش</span><span>اکنون</span></span>
+          <span class="num">دسترسی ۲۴ساعته</span>
+          <span class="num">زمان پاسخ</span>
+          <span>وضعیت</span>
         </div>
 
-        <!-- Websites Table -->
-        <div class="table-container">
-            <table class="websites-table" id="websitesTable">
-                <thead>
-                    <tr>
-                        <th>نام وب‌سایت</th>
-                        <th>وضعیت</th>
-                        <th>آخرین بررسی</th>
-                        <th>زمان پاسخ</th>
-                        <th>یادداشت</th>
-                    </tr>
-                </thead>
-                <tbody id="websitesTableBody">
-                </tbody>
-            </table>
-        </div>
+        <ol id="sites" class="sites" aria-busy="true"></ol>
+        <p id="empty" class="empty" hidden></p>
+      </section>
 
-        <!-- Manual Check Button -->
-        <div class="actions">
-            <button class="check-btn" id="checkNowBtn">
-                🔄 بررسی فوری از سرور خارجی
-            </button>
-            <div class="last-update">
-                آخرین بروزرسانی: <span id="lastUpdate">-</span>
-            </div>
-        </div>
+      <section class="method" aria-labelledby="method-title">
+        <h2 id="method-title">روش کار</h2>
+        <dl>
+          <div><dt>چه چیزی</dt><dd>هر ۳۰ دقیقه، یک سرور GitHub Actions صفحهٔ اصلی هر سایت را درخواست می‌کند و تا ۱۵ ثانیه منتظر پاسخ می‌ماند. خطاهای گذرا یک بار دوباره آزموده می‌شوند.</dd></div>
+          <div><dt>مسدود</dt><dd>کد ۴۰۳ یا ۴۵۱، یا صفحه‌ای که می‌گوید «عدم دسترسی». یعنی سایت سالم است اما درِ خود را به روی IP خارجی بسته.</dd></div>
+          <div><dt>قطع</dt><dd>خطای سرور (۵xx)، گواهی امنیتی نامعتبر، یا هیچ پاسخی در مهلت.</dd></div>
+          <div><dt>شبکهٔ شما</dt><dd>دکمهٔ «آزمون از شبکهٔ من» از مرورگر خودتان درخواست می‌فرستد. مرورگر فقط می‌فهمد پاسخی رسید یا نه، نه کدِ آن را. این نتیجه جایی ذخیره نمی‌شود.</dd></div>
+        </dl>
+        <p class="method-links">
+          <a href="data/latest.json">دادهٔ خام (JSON)</a>
+          <a href="https://github.com/alirezach/website-monitor">کد در GitHub</a>
+        </p>
+      </section>
+    </main>
 
-        <!-- Footer -->
-        <footer class="footer">
-            <p>
-                ساخته شده به دست
-                <a href="https://alirezach.github.io/" target="_blank" rel="noopener">علیرضا</a>
-                - <a href="https://d-mag.ir/" target="_blank" rel="noopener">آزمایشگاه مجله تحلیلی دقیقه</a>
-            </p>
-            <p class="version">نسخه 1.0.0 - سرور خارجی</p>
-        </footer>
-    </div>
+    <footer class="footer">
+      <p>
+        ساختهٔ <a href="https://alirezach.github.io/" rel="noopener">علیرضا</a>
+        در <a href="https://d-mag.ir/" rel="noopener">آزمایشگاه مجلهٔ تحلیلی دقیقه</a>
+      </p>
+      <p class="version">نسخهٔ ۲٫۰</p>
+    </footer>
+  </div>
 
-    <script src="script.js"></script>
+  <div id="tip" class="tip" role="tooltip" hidden></div>
+  <noscript><p class="noscript">برای دیدن وضعیت سایت‌ها، جاوااسکریپت را روشن کنید یا <a href="data/latest.json">دادهٔ خام</a> را ببینید.</p></noscript>
 </body>
 </html>
