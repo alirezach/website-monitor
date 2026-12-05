@@ -1,0 +1,10 @@
+[
+  { "name": "مرکز آمار ایران", "url": "https://www.amar.org.ir" },
+  { "name": "بانک مرکزی", "url": "https://www.cbi.ir" },
+  { "name": "سازمان برنامه و بودجه", "url": "https://www.mporg.ir" },
+  { "name": "وزارت صنعت، معدن و تجارت", "url": "https://www.mimt.gov.ir" },
+  { "name": "وزارت علوم، تحقیقات و فناوری", "url": "https://www.msrt.ir" },
+  { "name": "وزارت آموزش و پرورش", "url": "https://www.medu.ir" },
+  { "name": "وزارت تعاون، کار و رفاه اجتماعی", "url": "https://www.mcls.gov.ir" },
+  { "name": "وزارت کشور", "url": "https://www.moi.ir" }
+]

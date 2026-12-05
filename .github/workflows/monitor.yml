@@ -1,26 +1,44 @@
-name: Website Uptime Monitor
+name: Monitor
 
 on:
   schedule:
-    # Runs every 6 hours
-    - cron: '0 */6 * * *'
-  workflow_dispatch: # Allows manual triggering
+    # هر ۳۰ دقیقه (دقیقهٔ ۷ و ۳۷ تا از شلوغی سر ساعت GitHub دور باشد)
+    - cron: '7,37 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: monitor
+  cancel-in-progress: false
 
 jobs:
-  monitor:
+  check:
     runs-on: ubuntu-latest
-
+    timeout-minutes: 10
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v3
+      - uses: actions/checkout@v4
 
-      - name: Set up Node.js
-        uses: actions/setup-node@v3
+      - uses: actions/setup-node@v4
         with:
-          node-version: '18'
+          node-version: 22
 
-      - name: Install Dependencies
-        run: npm install
+      - name: Check sites
+        run: node monitor/check.mjs
+        env:
+          MONITOR_TOKEN: ${{ secrets.MONITOR_TOKEN }}
+          SITES_SOURCE: ${{ vars.SITES_SOURCE || 'auto' }}
 
-      - name: Run Monitor Script
-        run: node github/action-runner.js
+      - name: Commit results
+        run: |
+          git config user.name  "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data
+          if git diff --cached --quiet; then echo "No changes"; exit 0; fi
+          git commit -m "data: $(date -u +'%Y-%m-%d %H:%M') UTC"
+          for i in 1 2 3; do
+            git pull --rebase --quiet && git push && exit 0
+            sleep $((i * 5))
+          done
+          exit 1
