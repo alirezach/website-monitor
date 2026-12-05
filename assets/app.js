@@ -10,7 +10,7 @@ const PROBE_TIMEOUT_MS = 10_000;
 
 const STATE = {
   up: { label: 'در دسترس', tone: 'up' },
-  blocked: { label: 'مسدود برای خارج', tone: 'blocked' },
+  blocked: { label: 'دسترسی رد شد', tone: 'blocked' },
   error: { label: 'خطا', tone: 'down' },
   unreachable: { label: 'بی‌پاسخ', tone: 'down' },
 };
@@ -18,9 +18,10 @@ const CODE_STATE = { u: 'up', b: 'blocked', e: 'error', x: 'unreachable' };
 const TONE_ORDER = { down: 0, blocked: 1, up: 2, none: 3 };
 const REASON = {
   ok: 'پاسخ عادی',
-  geo: 'صفحهٔ «عدم دسترسی» برای IP خارجی',
-  filter: 'هدایت به صفحهٔ فیلتر',
-  http: 'خطای سرور',
+  denied: 'رد درخواست از نقطهٔ بررسی',
+  redirect: 'تغییر مسیر تأیید نشد',
+  destination: 'مقصد شبکه مجاز نیست',
+  http: 'خطای HTTP',
   timeout: 'بی‌پاسخ در مهلت ۱۵ ثانیه',
   dns: 'نام دامنه پیدا نشد (DNS)',
   refused: 'سرور اتصال را رد کرد',
@@ -88,7 +89,7 @@ const $ = (id) => document.getElementById(id);
 // ------------------------------------------------------------ data
 
 async function getJson(path) {
-  const res = await fetch(`${path}?t=${Date.now()}`, { cache: 'no-store' });
+  const res = await fetch(`${path}?t=${Date.now()}`, { cache: 'no-store', signal: AbortSignal.timeout(10_000) });
   if (!res.ok) { const e = new Error(`HTTP ${res.status}`); e.status = res.status; throw e; }
   return res.json();
 }
@@ -119,7 +120,7 @@ function buildModel({ latest, series }) {
 /** آخرین ثبت در هر بازهٔ ۳۰ دقیقه‌ای، از قدیم به جدید */
 function slots(history, anchor, count, offsetSlots = 0) {
   const span = SLOT_MIN * 60_000;
-  const end = anchor - offsetSlots * span;
+  const end = Math.floor(anchor / span) * span - offsetSlots * span;
   const out = Array.from({ length: count }, (_, i) => ({ to: end - (count - 1 - i) * span, entry: null }));
   for (const e of history) {
     if (e.t > end) continue;
@@ -130,7 +131,7 @@ function slots(history, anchor, count, offsetSlots = 0) {
 }
 
 function uptime(history, since) {
-  const pts = history.filter((e) => e.t >= since);
+  const pts = history.filter((e) => e.t > since);
   if (!pts.length) return null;
   return pts.filter((e) => e.state === 'up').length / pts.length;
 }
@@ -162,20 +163,20 @@ function renderHero(model, kind) {
   if (kind === 'first-run') {
     headline.append('هنوز هیچ بررسی‌ای ثبت نشده.');
   } else if (up === total) {
-    headline.append('همهٔ ', h('span', { class: 'figure' }, n(total)), ' سایت از بیرون ایران باز می‌شوند.');
+    headline.append('همهٔ ', h('span', { class: 'figure' }, n(total)), ' سایت در آخرین بررسی پاسخ موفق دادند.');
   } else if (up === 0) {
-    headline.append('هیچ‌کدام از ', h('span', { class: 'figure' }, n(total)), ' سایت از بیرون ایران باز نمی‌شود.');
+    headline.append('هیچ‌کدام از ', h('span', { class: 'figure' }, n(total)), ' سایت در آخرین بررسی پاسخ موفق نداد.');
   } else {
-    headline.append(h('span', { class: 'figure' }, n(up)), ' از ', n(total), ' سایت از بیرون ایران باز می‌شوند.');
+    headline.append(h('span', { class: 'figure' }, n(up)), ' از ', n(total), ' سایت در آخرین بررسی پاسخ موفق دادند.');
   }
 
   const parts = [];
-  if (blocked) parts.push(`${n(blocked)} سایت درِ خود را به روی IP خارجی بسته‌${blocked > 1 ? 'اند' : ''}`);
-  if (down) parts.push(`${n(down)} سایت ${down > 1 ? 'قطع‌اند یا پاسخ نمی‌دهند' : 'قطع است یا پاسخ نمی‌دهد'}`);
+  if (blocked) parts.push(`${n(blocked)} سایت درخواست را رد کرد${blocked > 1 ? 'ند' : ''}`);
+  if (down) parts.push(`${n(down)} سایت ${down > 1 ? 'خطا دادند یا پاسخ ندادند' : 'خطا داد یا پاسخ نداد'}`);
   $('breakdown').textContent =
     kind === 'first-run'
       ? 'نخستین اجرای خودکار به‌زودی انجام می‌شود. تا آن موقع می‌توانید سایت‌ها را از شبکهٔ خودتان بیازمایید.'
-      : parts.length ? parts.join(' و ') + '.' : 'نه مسدودی، نه قطعی.';
+      : parts.length ? parts.join(' و ') + '.' : 'در این نوبت خطایی ثبت نشد.';
 
   const mosaic = $('mosaic');
   mosaic.replaceChildren(
@@ -242,7 +243,7 @@ function renderRow(site, model, index) {
   const strip = h('span', {
     class: 'strip',
     role: 'img',
-    'aria-label': up24 == null ? 'بدون تاریخچه' : `دسترسی ۲۴ ساعت گذشته: ${pf.format(up24)}`,
+    'aria-label': up24 == null ? 'بدون تاریخچه' : `سهم آزمون‌های موفق در ۲۴ ساعت: ${pf.format(up24)}`,
   }, ...stripBars(site, anchor));
 
   // امضای صفحه: روی نوار حرکت کنید تا آن لحظه در همان ردیف بازپخش شود
@@ -316,7 +317,7 @@ function renderDetail(site, model) {
   const facts = h('dl', { class: 'facts' },
     fact('آخرین پاسخ', codeText),
     fact('در این وضعیت', since ? `از ${duration(anchor - since)} پیش` : '—'),
-    fact('دسترسی ۷ روزه', up7 == null ? '—' : pf.format(up7)),
+    fact('سهم آزمون‌های موفق در ۷ روز', up7 == null ? '—' : pf.format(up7)),
     fact('میانهٔ زمان پاسخ', secs(med)),
   );
 
@@ -389,7 +390,7 @@ function paintProbe(el, res) {
   if (!res) return;
   if (res === 'pending') { el.classList.add('is-pending'); el.append('شبکهٔ شما: در حال آزمون…'); return; }
   el.classList.add(res.ok ? 'is-ok' : 'is-fail');
-  el.append(res.ok ? `شبکهٔ شما: پاسخ رسید · ${secs(res.ms)}` : 'شبکهٔ شما: پاسخی نیامد');
+  el.append(res.ok ? 'شبکهٔ شما: پاسخ دریافت شد، وضعیت نامعلوم' : 'شبکهٔ شما: پاسخی دریافت نشد');
 }
 
 async function probe(url) {

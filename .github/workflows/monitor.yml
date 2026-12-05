@@ -1,44 +1,82 @@
 name: Monitor
-
 on:
+  pull_request:
+  push:
+    branches: [main]
   schedule:
-    # هر ۳۰ دقیقه (دقیقهٔ ۷ و ۳۷ تا از شلوغی سر ساعت GitHub دور باشد)
     - cron: '7,37 * * * *'
   workflow_dispatch:
-
 permissions:
-  contents: write
-
+  contents: read
 concurrency:
-  group: monitor
+  group: monitor-${{ github.ref }}
   cancel-in-progress: false
-
 jobs:
-  check:
+  test:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
-
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-
-      - name: Check sites
-        run: node monitor/check.mjs
-        env:
-          MONITOR_TOKEN: ${{ secrets.MONITOR_TOKEN }}
-          SITES_SOURCE: ${{ vars.SITES_SOURCE || 'auto' }}
-
-      - name: Commit results
+      - run: node --check assets/app.js && node --test monitor/check.test.mjs
+  build:
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      digest: ${{ steps.stage.outputs.digest }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/cache/restore@v4
+        with:
+          path: data/history.json
+          key: monitor-history-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: monitor-history-
+      - run: node monitor/check.mjs
+      - uses: actions/cache/save@v4
+        with:
+          path: data/history.json
+          key: monitor-history-${{ github.run_id }}-${{ github.run_attempt }}
+      - id: stage
         run: |
-          git config user.name  "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data
-          if git diff --cached --quiet; then echo "No changes"; exit 0; fi
-          git commit -m "data: $(date -u +'%Y-%m-%d %H:%M') UTC"
-          for i in 1 2 3; do
-            git pull --rebase --quiet && git push && exit 0
-            sleep $((i * 5))
+          mkdir public
+          cp -r index.html assets data sites.json public/
+          echo "digest=$(sha256sum public/data/latest.json | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: public
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy
+        id: deployment
+        uses: actions/deploy-pages@v4
+      - name: Verify fresh public data
+        env:
+          PAGE_URL: ${{ steps.deployment.outputs.page_url }}
+          EXPECTED_DIGEST: ${{ needs.build.outputs.digest }}
+        run: |
+          for i in {1..10}; do
+            if curl --proto '=https' --fail --silent --show-error --max-time 15 "${PAGE_URL%/}/data/latest.json?verify=$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT-$i" -o latest.json &&
+               [ "$(sha256sum latest.json | cut -d' ' -f1)" = "$EXPECTED_DIGEST" ]; then exit 0; fi
+            sleep 12
           done
           exit 1

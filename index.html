@@ -54,8 +54,8 @@
           <div class="filters" role="group" aria-label="صافی وضعیت" id="filters">
             <button type="button" class="chip" data-filter="all" aria-pressed="true">همه <span class="count" data-count="all"></span></button>
             <button type="button" class="chip" data-filter="up" aria-pressed="false"><i class="dot up"></i>در دسترس <span class="count" data-count="up"></span></button>
-            <button type="button" class="chip" data-filter="blocked" aria-pressed="false"><i class="dot blocked"></i>مسدود <span class="count" data-count="blocked"></span></button>
-            <button type="button" class="chip" data-filter="down" aria-pressed="false"><i class="dot down"></i>قطع <span class="count" data-count="down"></span></button>
+            <button type="button" class="chip" data-filter="blocked" aria-pressed="false"><i class="dot blocked"></i>رد دسترسی <span class="count" data-count="blocked"></span></button>
+            <button type="button" class="chip" data-filter="down" aria-pressed="false"><i class="dot down"></i>خطا یا بی‌پاسخ <span class="count" data-count="down"></span></button>
           </div>
           <button type="button" class="probe-btn" id="probeBtn">
             <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3" fill="currentColor"/><path d="M5.6 5.6a9 9 0 0 0 0 12.8M18.4 5.6a9 9 0 0 1 0 12.8M8.5 8.5a5 5 0 0 0 0 7M15.5 8.5a5 5 0 0 1 0 7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
@@ -66,7 +66,7 @@
         <div class="list-head" aria-hidden="true">
           <span>سایت</span>
           <span class="lh-strip"><span>۲۴ ساعت پیش</span><span>اکنون</span></span>
-          <span class="num">دسترسی ۲۴ساعته</span>
+          <span class="num">آزمون موفق ۲۴ساعته</span>
           <span class="num">زمان پاسخ</span>
           <span>وضعیت</span>
         </div>
@@ -79,8 +79,8 @@
         <h2 id="method-title">روش کار</h2>
         <dl>
           <div><dt>چه چیزی</dt><dd>هر ۳۰ دقیقه، یک سرور GitHub Actions صفحهٔ اصلی هر سایت را درخواست می‌کند و تا ۱۵ ثانیه منتظر پاسخ می‌ماند. خطاهای گذرا یک بار دوباره آزموده می‌شوند.</dd></div>
-          <div><dt>مسدود</dt><dd>کد ۴۰۳ یا ۴۵۱، یا صفحه‌ای که می‌گوید «عدم دسترسی». یعنی سایت سالم است اما درِ خود را به روی IP خارجی بسته.</dd></div>
-          <div><dt>قطع</dt><dd>خطای سرور (۵xx)، گواهی امنیتی نامعتبر، یا هیچ پاسخی در مهلت.</dd></div>
+          <div><dt>رد دسترسی</dt><dd>سرور کد ۴۰۱، ۴۰۳ یا ۴۵۱ داده است. این وضعیت دلیل رد درخواست یا دسترسی از داخل ایران را مشخص نمی‌کند.</dd></div>
+          <div><dt>خطا یا بی‌پاسخ</dt><dd>خطای HTTP، تغییر مسیر تأییدنشده، خطای DNS یا TLS، یا نرسیدن پاسخ در مهلت. درصدها سهم آزمون‌های موفق از نمونه‌های ثبت‌شده‌اند، نه درصد زمان دسترس‌پذیری.</dd></div>
           <div><dt>شبکهٔ شما</dt><dd>دکمهٔ «آزمون از شبکهٔ من» از مرورگر خودتان درخواست می‌فرستد. مرورگر فقط می‌فهمد پاسخی رسید یا نه، نه کدِ آن را. این نتیجه جایی ذخیره نمی‌شود.</dd></div>
         </dl>
         <p class="method-links">
