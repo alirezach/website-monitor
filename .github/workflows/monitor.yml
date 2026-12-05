@@ -1,26 +1,82 @@
-name: Website Uptime Monitor
-
+name: Monitor
 on:
+  pull_request:
+  push:
+    branches: [main]
   schedule:
-    # Runs every 6 hours
-    - cron: '0 */6 * * *'
-  workflow_dispatch: # Allows manual triggering
-
+    - cron: '7,37 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: monitor-${{ github.ref }}
+  cancel-in-progress: false
 jobs:
-  monitor:
+  test:
     runs-on: ubuntu-latest
-
+    timeout-minutes: 5
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v3
-
-      - name: Set up Node.js
-        uses: actions/setup-node@v3
+      - uses: actions/checkout@v4
         with:
-          node-version: '18'
-
-      - name: Install Dependencies
-        run: npm install
-
-      - name: Run Monitor Script
-        run: node github/action-runner.js
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --check assets/app.js && node --test monitor/check.test.mjs
+  build:
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      digest: ${{ steps.stage.outputs.digest }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/cache/restore@v4
+        with:
+          path: data/history.json
+          key: monitor-history-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: monitor-history-
+      - run: node monitor/check.mjs
+      - uses: actions/cache/save@v4
+        with:
+          path: data/history.json
+          key: monitor-history-${{ github.run_id }}-${{ github.run_attempt }}
+      - id: stage
+        run: |
+          mkdir public
+          cp -r index.html assets data sites.json public/
+          echo "digest=$(sha256sum public/data/latest.json | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: public
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy
+        id: deployment
+        uses: actions/deploy-pages@v4
+      - name: Verify fresh public data
+        env:
+          PAGE_URL: ${{ steps.deployment.outputs.page_url }}
+          EXPECTED_DIGEST: ${{ needs.build.outputs.digest }}
+        run: |
+          for i in {1..10}; do
+            if curl --proto '=https' --fail --silent --show-error --max-time 15 "${PAGE_URL%/}/data/latest.json?verify=$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT-$i" -o latest.json &&
+               [ "$(sha256sum latest.json | cut -d' ' -f1)" = "$EXPECTED_DIGEST" ]; then exit 0; fi
+            sleep 12
+          done
+          exit 1

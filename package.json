@@ -1,12 +1,13 @@
 {
-  "name": "website-monitor-action",
-  "version": "1.0.0",
-  "description": "GitHub Action runner for website monitoring",
-  "main": "github/action-runner.js",
+  "name": "website-monitor",
+  "version": "2.0.0",
+  "private": true,
+  "description": "پایش دسترس‌پذیری سایت‌های آماری و دولتی ایران از بیرون کشور",
+  "type": "module",
+  "engines": { "node": ">=20" },
   "scripts": {
-    "start": "node github/action-runner.js"
-  },
-  "dependencies": {
-    "node-fetch": "^2.6.7"
+    "check": "node monitor/check.mjs",
+    "check:local": "SITES_SOURCE=local node monitor/check.mjs",
+    "serve": "npx --yes serve ."
   }
 }
