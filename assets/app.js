@@ -20,7 +20,7 @@ const REASON = {
   ok: 'پاسخ عادی',
   denied: 'رد درخواست از نقطهٔ بررسی',
   redirect: 'تغییر مسیر تأیید نشد',
-  destination: 'مقصد شبکه مجاز نیست',
+  destination: 'DNS به نشانی غیرعمومی اشاره می‌کند؛ درخواست فرستاده نشد',
   http: 'خطای HTTP',
   timeout: 'بی‌پاسخ در مهلت ۱۵ ثانیه',
   dns: 'نام دامنه پیدا نشد (DNS)',
@@ -163,9 +163,9 @@ function renderHero(model, kind) {
   if (kind === 'first-run') {
     headline.append('هنوز هیچ بررسی‌ای ثبت نشده.');
   } else if (up === total) {
-    headline.append('همهٔ ', h('span', { class: 'figure' }, n(total)), ' سایت در آخرین بررسی پاسخ موفق دادند.');
+    headline.append('همهٔ ', n(total), ' سایت در آخرین بررسی پاسخ موفق دادند.');
   } else if (up === 0) {
-    headline.append('هیچ‌کدام از ', h('span', { class: 'figure' }, n(total)), ' سایت در آخرین بررسی پاسخ موفق نداد.');
+    headline.append('هیچ‌کدام از ', n(total), ' سایت در آخرین بررسی پاسخ موفق نداد.');
   } else {
     headline.append(h('span', { class: 'figure' }, n(up)), ' از ', n(total), ' سایت در آخرین بررسی پاسخ موفق دادند.');
   }
@@ -178,12 +178,6 @@ function renderHero(model, kind) {
       ? 'نخستین اجرای خودکار به‌زودی انجام می‌شود. تا آن موقع می‌توانید سایت‌ها را از شبکهٔ خودتان بیازمایید.'
       : parts.length ? parts.join(' و ') + '.' : 'در این نوبت خطایی ثبت نشد.';
 
-  const mosaic = $('mosaic');
-  mosaic.replaceChildren(
-    ...model.sites.map((s, i) =>
-      h('span', { class: `tile tone-${s.tone}`, style: `--i:${i}`, title: `${s.name}: ${STATE[s.state]?.label ?? 'بدون داده'}` })
-    )
-  );
 }
 
 function renderClock(model, kind) {
@@ -200,7 +194,6 @@ function renderClock(model, kind) {
     $('clockText').textContent =
       `آخرین بررسی ${ago(model.anchor, now)}، ${timeFmt.format(model.anchor)} · ` +
       (left > 60_000 ? `بعدی حدود ${duration(left)} دیگر` : late ? 'بررسی بعدی دیر کرده' : 'بررسی بعدی در صف است');
-    $('clockFill').style.transform = `scaleX(${Math.min(elapsed / intervalMs, 1)})`;
     clock.classList.toggle('is-late', late);
 
     const stale = elapsed > 6 * 3600_000;
